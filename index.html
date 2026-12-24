@@ -31,12 +31,30 @@ h1{font-size:30px;color:#e8441a}
 #plein{font:800 15px sans-serif;background:#fff;color:#2b1d10;border:3px solid #2b1d10;border-radius:999px;padding:5px 16px}
 #avis{position:absolute;left:8%;right:8%;top:8px;z-index:3;background:#2b1d10;color:#fff;border-radius:12px;padding:8px 12px;text-align:center;font-size:14px}
 #avis[hidden]{display:none}
+#garage{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;background:radial-gradient(circle at 50% 45%,#fff3b8,#ffc93c 60%,#ff9d2e);overflow:hidden}
+#garage[hidden]{display:none}
+#qui{margin-top:8px;font-weight:900;font-size:20px;color:#fff;border:4px solid #2b1d10;border-radius:999px;padding:3px 22px}
+#retour{position:absolute;left:10px;top:8px;font:800 15px sans-serif;background:#fff;color:#2b1d10;border:3px solid #2b1d10;border-radius:999px;padding:6px 14px;z-index:20}
+#rail{flex:1;min-height:0;width:100%;position:relative}
+#rail img{position:absolute;left:50%;top:50%;height:100%;width:44%;margin-left:-22%;object-fit:contain;will-change:transform;-webkit-user-drag:none}
+#rail img.pris{filter:grayscale(1) opacity(.45)}
+.fl{position:absolute;top:50%;width:64px;height:64px;margin-top:-32px;border-radius:50%;border:4px solid #2b1d10;background:#fff;box-shadow:0 4px 0 #2b1d10;z-index:20;display:flex;align-items:center;justify-content:center}
+#prec{left:12px}#suiv{right:12px}
+#choisir{margin:2px 0 14px;font:900 24px sans-serif;background:#2fae3f;color:#fff;border:4px solid #2b1d10;border-radius:999px;padding:8px 46px;box-shadow:0 5px 0 #2b1d10}
+#choisir:disabled{background:#9a9a9a}
+.btn img{height:82%;margin-right:10px;position:relative}
 </style></head><body>
 <div id="jeu">
 <div id="haut"></div>
 <div id="avis" hidden></div>
 <div id="vue"><canvas id="c"></canvas><div id="decompte"></div></div>
 <div id="bas"></div>
+<div id="garage" hidden>
+<button id="retour" type="button">Retour</button>
+<div id="qui"></div>
+<div id="rail"><button class="fl" id="prec" type="button" aria-label="Voiture précédente"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M20 4L8 15l12 11" fill="none" stroke="#2b1d10" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="fl" id="suiv" type="button" aria-label="Voiture suivante"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M10 4l12 11-12 11" fill="none" stroke="#2b1d10" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+<button id="choisir" type="button">C'est parti !</button>
+</div>
 <div id="ecran"><div class="carte">
 <h1 id="titre">Super circuit !</h1>
 <p id="texte">Tapote ton bouton : plus tu vas vite, plus ta voiture fonce.<br>Garde appuyé 1 s puis lâche : <b>BOOST !</b><br>À 2 ou 3 : premier à 50 tours. Seul : tours infinis !</p>
@@ -73,19 +91,30 @@ const DEVANT={
 const fond=new Image();fond.src='circuit.jpg';
 let ex=1,ey=1,ox=0,oy=0;
 function redessiner(polys){ctx.save();ctx.beginPath();polys.forEach(q=>{q.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath()});ctx.clip();ctx.drawImage(fond,0,0,1536,665);ctx.restore()}
-function auto(c,k){const i=Math.floor((c.p%L)/(L/N))%N,p=pts[i],a=pts[(i+N-4)%N],b=pts[(i+4)%N];
- const ang=Math.atan2((b.y-a.y)*ey,(b.x-a.x)*ex),nx=-(b.y-a.y),ny=b.x-a.x,l=Math.hypot(nx,ny)||1,d=(k-(voitures.length-1)/2)*17;
- const solo=voitures.length===1,g=(solo?1.55:1)*Math.min(ex,ey),col=COUL[k];
- ctx.save();ctx.translate(ox+(p.x+nx/l*d)*ex,oy+(p.y+ny/l*d)*ey);ctx.scale(g,g);ctx.rotate(ang);if(Math.cos(ang)<0)ctx.scale(1,-1);
- const rond=(x,y,w,h,r,f,bord=true)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=f;ctx.fill();if(bord){ctx.lineWidth=2.5;ctx.strokeStyle='#1b120a';ctx.stroke()}};
- if(solo){ctx.beginPath();ctx.ellipse(0,0,40,28,0,0,7);ctx.fillStyle='#fff36baa';ctx.fill()}
- if(c.boost>0)for(let j=0;j<3;j++){ctx.beginPath();ctx.arc(-32-j*10-Math.random()*5,0,9-j*2,0,7);ctx.fillStyle=['#fff36b','#ffa41f','#ff5a1f'][j];ctx.fill()}
- for(const x of[-19,8])for(const y of[-18,10])rond(x,y,13,8,3,'#161616',false);
- rond(-24,-13,50,26,[8,13,13,8],col);
- rond(-20,-3,44,6,3,'#fff',false);
- rond(-10,-9,20,18,[6,9,9,6],'#9fe0ff');
- rond(-29,-16,8,32,3,col);
- rond(19,-10,4,5,2,'#fff6a8',false);rond(19,5,4,5,2,'#fff6a8',false);
+/* voitures : images de profil 3/4, l'avant vers la gauche */
+const MODELES=['tigre','dino','pompier','bulle','monstre','fusee'].map(n=>{const m={nom:n,img:new Image(),mini:null};
+ /* copie réduite : plus nette et plus rapide à dessiner en petit */
+ m.img.onload=()=>{const c=document.createElement('canvas'),x=c.getContext('2d');c.width=300;c.height=Math.round(300*m.img.naturalHeight/m.img.naturalWidth);x.imageSmoothingQuality='high';x.drawImage(m.img,0,0,c.width,c.height);m.mini=c};
+ m.img.src='voiture-'+n+'.webp';return m});
+/* au départ, les voitures sont dessinées en file ; l'écart disparaît en roulant et ne change pas le score */
+const place=(c,k)=>{const n=voitures.length,e=n>1?((n-1)/2-k)*78*Math.max(0,1-c.p/1200):0;return Math.floor(((c.p+e+L)%L)/(L/N))%N};
+function auto(c,k){const i=place(c,k),p=pts[i],a=pts[(i+N-4)%N],b=pts[(i+4)%N],m=MODELES[c.modele||0].mini;
+ if(!m)return;
+ const dx=(b.x-a.x)*ex,dy=(b.y-a.y)*ey,ang=Math.atan2(dy,dx),nx=-(b.y-a.y),ny=b.x-a.x,l=Math.hypot(nx,ny)||1,d=(k-(voitures.length-1)/2)*17;
+ const solo=voitures.length===1,w=(solo?112:78)*Math.min(ex,ey),h=w*m.height/m.width;
+ /* sens : 1 = roule vers la droite (image retournée) ; dans le looping la voiture tourne vraiment */
+ if(c.sens==null)c.sens=1;
+ let but;
+ if(p.loop){c.sens=1;but=ang}
+ else{const q=Math.cos(ang);if(q>.25)c.sens=1;else if(q<-.25)c.sens=-1;
+  but=c.sens*Math.max(-.6,Math.min(.6,Math.atan2(dy,Math.abs(dx))*.55))}
+ if(c.rot==null)c.rot=but;
+ const ecart=Math.atan2(Math.sin(but-c.rot),Math.cos(but-c.rot));c.rot+=ecart*(p.loop?1:.3);
+ ctx.save();ctx.translate(ox+(p.x+nx/l*d)*ex,oy+(p.y+ny/l*d)*ey);ctx.rotate(c.rot);ctx.scale(-c.sens,1);
+ /* halo : couleur du joueur, pour se reconnaître */
+ ctx.beginPath();ctx.ellipse(0,h*.12,w*.56,h*.42,0,0,7);ctx.fillStyle=solo?'#fff36baa':COUL[k]+'88';ctx.fill();ctx.lineWidth=w*.035;ctx.strokeStyle=solo?'#fff36b':COUL[k];ctx.stroke();
+ if(c.boost>0)for(let j=0;j<3;j++){ctx.beginPath();ctx.arc(w*(.5+j*.13)+Math.random()*4,0,w*(.12-j*.025),0,7);ctx.fillStyle=['#fff36b','#ffa41f','#ff5a1f'][j];ctx.fill()}
+ ctx.imageSmoothingQuality='high';ctx.drawImage(m,-w/2,-h*.68,w,h);
  ctx.restore()}
 function dessiner(){
  const W=cv.clientWidth,H=cv.clientHeight,r=Math.min(devicePixelRatio||1,2);
@@ -94,7 +123,8 @@ function dessiner(){
  const e=Math.min(W/1536,H/665);ex=Math.min(W/1536,e*1.25);ey=Math.min(H/665,e*1.25);ox=(W-1536*ex)/2;oy=(H-665*ey)/2;
  const decor=polys=>{ctx.save();ctx.translate(ox,oy);ctx.scale(ex,ey);redessiner(polys);ctx.restore()};
  ctx.drawImage(fond,ox,oy,1536*ex,665*ey);
- const liste=voitures.map((c,k)=>({c,k,p:pts[Math.floor((c.p%L)/(L/N))%N]}));
+ const liste=voitures.map((c,k)=>({c,k,p:pts[place(c,k)]}));
+ liste.sort((a,b)=>a.p.y-b.p.y||a.k-b.k);
  liste.filter(v=>!v.p.haut&&!v.p.loop).forEach(v=>auto(v.c,v.k));
  decor(DEVANT.spirale);decor(DEVANT.boucle);decor(DEVANT.arche);
  liste.filter(v=>v.p.haut||v.p.loop).forEach(v=>auto(v.c,v.k))}
@@ -110,14 +140,14 @@ function compteurs(){voitures.forEach((c,k)=>{const t=humains===1?Math.floor(c.p
 function lancer(n){
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
  humains=n;const nb=n;largeur=Math.max(2,n)*28+18;
- voitures=[...Array(nb)].map((_,k)=>({p:0,vit:0,boost:0,appui:0,tour:-1,robot:k>=n,nom:k>=n?'Robot':NOMS[k]}));
+ voitures=[...Array(nb)].map((_,k)=>({modele:choix[k],p:0,vit:0,boost:0,appui:0,tour:-1,robot:k>=n,nom:k>=n?'Robot':NOMS[k]}));
  $('haut').innerHTML='';voitures.forEach((c,k)=>{const d=document.createElement('div');d.className='cpt';d.innerHTML=`<i style="background:${COUL[k]}"></i><span></span>`;$('haut').appendChild(d);c.el=d.lastChild});
  const m=document.createElement('button');m.id='menu';m.textContent='Menu';m.onclick=menu;$('haut').appendChild(m);
  jeu.onpointerdown=jeu.onpointerup=jeu.onpointercancel=null;
- $('bas').innerHTML='';voitures.filter(c=>!c.robot).forEach((c,k)=>{const b=document.createElement('div');b.className='btn';b.style.background=COUL[k];b.innerHTML='<b></b><span>'+c.nom.toUpperCase()+'</span>';$('bas').appendChild(b);c.btn=b;
+ $('bas').innerHTML='';voitures.filter(c=>!c.robot).forEach((c,k)=>{const b=document.createElement('div');b.className='btn';b.style.background=COUL[k];b.innerHTML='<b></b><img alt="" src="voiture-'+MODELES[c.modele].nom+'.webp"><span>'+c.nom.toUpperCase()+'</span>';$('bas').appendChild(b);c.btn=b;
   /* seul : tout l'écran sert de bouton, sauf Menu */
   const seul=n===1,zone=seul?jeu:b;c.pid=null;
-  zone.onpointerdown=e=>{if(seul&&e.target.closest('#menu,#ecran'))return;e.preventDefault();try{zone.setPointerCapture(e.pointerId)}catch(x){}if(c.pid!=null&&!seul)return;c.pid=e.pointerId;c.appui=c.appui||performance.now();b.classList.add('bas')};
+  zone.onpointerdown=e=>{if(seul&&e.target.closest('#menu,#ecran,#garage'))return;e.preventDefault();try{zone.setPointerCapture(e.pointerId)}catch(x){}if(c.pid!=null&&!seul)return;c.pid=e.pointerId;c.appui=c.appui||performance.now();b.classList.add('bas')};
   const lache=e=>{if(c.pid!==e.pointerId)return;c.pid=null;const long=performance.now()-c.appui>=1000;c.appui=0;relacher(b);if(etat!=='course')return;
    if(long){c.boost=2.5;bip(200,900,.6,'sawtooth')}else{c.vit=Math.min(1900,c.vit+420);bip(180+k*60,260+k*60,.06,'square')}};
   zone.onpointerup=lache;zone.onpointercancel=e=>{if(c.pid===e.pointerId){c.pid=null;c.appui=0;relacher(b)}}});
@@ -149,9 +179,34 @@ $('plein').onclick=pleinEcran;
 /* paysage forcé : si le téléphone est tenu droit, on tourne le jeu */
 function cadrer(){const W=innerWidth,H=innerHeight,p=H>W;jeu.style.width=(p?H:W)+'px';jeu.style.height=(p?W:H)+'px';jeu.style.transform=p?`translateX(${W}px) rotate(90deg)`:'none'}
 addEventListener('resize',cadrer);cadrer();
-document.querySelectorAll('.choix button').forEach(b=>b.onclick=()=>lancer(+b.dataset.n));
+document.querySelectorAll('.choix button').forEach(b=>b.onclick=()=>ouvrirGarage(+b.dataset.n));
+/* garage : chaque joueur choisit sa voiture à son tour */
+let choix=[0,1,2],joueurs=1,tour=0,cible=0,pos=0,glisse=null;
+const nbM=MODELES.length,cartes=MODELES.map(m=>{const i=document.createElement('img');i.src='voiture-'+m.nom+'.webp';i.alt=m.nom;i.draggable=false;$('rail').appendChild(i);return i});
+const actuelle=()=>((Math.round(cible)%nbM)+nbM)%nbM,prises=()=>choix.slice(0,tour);
+function ouvrirGarage(n){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+ joueurs=n;tour=0;$('ecran').hidden=true;$('garage').hidden=false;etat='garage';preparer()}
+function preparer(){cible=choix[tour];while(prises().includes(actuelle()))cible++;pos=cible;
+ $('qui').textContent=joueurs>1?NOMS[tour]+', choisis ta voiture !':'Choisis ta voiture !';$('qui').style.background=COUL[tour];majGarage()}
+function majGarage(){const pris=prises();cartes.forEach((c,i)=>c.classList.toggle('pris',pris.includes(i)));
+ $('choisir').disabled=pris.includes(actuelle());$('choisir').textContent=pris.includes(actuelle())?'Déjà prise':tour<joueurs-1?'Je la prends !':"C'est parti !"}
+function tourner(d){cible=Math.round(cible)+d;bip(500,700,.07,'square');majGarage()}
+$('prec').onclick=()=>tourner(-1);$('suiv').onclick=()=>tourner(1);
+$('retour').onclick=()=>{if(tour>0){tour--;preparer()}else{$('garage').hidden=true;menu()}};
+$('choisir').onclick=()=>{choix[tour]=actuelle();bip(500,1000,.25,'triangle');if(++tour<joueurs)preparer();else{$('garage').hidden=true;lancer(joueurs)}};
+addEventListener('keydown',e=>{if(etat==='garage'&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))tourner(e.key==='ArrowLeft'?-1:1)});
+/* glisser du doigt (l'axe change quand le jeu est tourné) ; toucher une voiture sur le côté la fait venir */
+const axe=e=>innerHeight>innerWidth?e.clientY:e.clientX,rail=$('rail');
+rail.onpointerdown=e=>{if(e.target.closest('.fl')||glisse)return;glisse={id:e.pointerId,x:axe(e),c:cible,bouge:0};try{rail.setPointerCapture(e.pointerId)}catch(x){}};
+rail.onpointermove=e=>{if(glisse&&glisse.id===e.pointerId){glisse.bouge=axe(e)-glisse.x;cible=glisse.c-glisse.bouge/(rail.clientWidth*.32)}};
+rail.onpointerup=rail.onpointercancel=e=>{if(!glisse||glisse.id!==e.pointerId)return;const g=glisse,r=rail.clientWidth;glisse=null;
+ if(Math.abs(g.bouge)<10){cible=g.c;const x=g.x/r;if(e.type==='pointerup'&&(x<.3||x>.7))tourner(x<.3?-1:1);return}
+ const pas=Math.round(cible-g.c);cible=g.c+(pas||(Math.abs(g.bouge)>30?-Math.sign(g.bouge):0));majGarage()};
+function animerGarage(){pos+=(cible-pos)*.22;const r=rail.clientWidth;
+ cartes.forEach((c,i)=>{let d=(((i-pos+nbM/2)%nbM)+nbM)%nbM-nbM/2;const a=Math.abs(d),saute=a<.3?Math.sin(performance.now()/180)*3:0;
+  c.style.transform=`translate(${d*r*.32}px,calc(-50% + ${saute}px)) scale(${Math.max(.3,1-a*.45)})`;c.style.opacity=a>1.7?0:1;c.style.zIndex=10-Math.round(a*3)})}
 document.addEventListener('contextmenu',e=>e.preventDefault());
-voitures=[0,1,2].map(k=>({p:k*60,vit:0,boost:0}));largeur=102;
+voitures=[0,1,2].map(k=>({modele:k,p:k*110,vit:0,boost:0}));largeur=102;
 let avant=performance.now();
-(function boucle(now){const dt=Math.min(Math.max(0,(now||avant)-avant),50)/1000;avant=now||avant;avancer(dt);dessiner();requestAnimationFrame(boucle)})();
+(function boucle(now){const dt=Math.min(Math.max(0,(now||avant)-avant),50)/1000;avant=now||avant;if(etat==='garage')animerGarage();else{avancer(dt);dessiner()}requestAnimationFrame(boucle)})();
 </script></body></html>
