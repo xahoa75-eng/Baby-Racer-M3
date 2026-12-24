@@ -144,7 +144,7 @@ function applaudir(){if(!ac)return;const n=ac.sampleRate,buf=ac.createBuffer(1,n
  const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();src.buffer=buf;f.type='bandpass';f.frequency.value=1600;f.Q.value=.6;g.gain.value=.9;src.connect(f).connect(g).connect(ac.destination);src.start()}
 function bravo(t){applaudir();const e=$('decompte');e.textContent='Bravo ! '+t;setTimeout(()=>{if(etat==='course')e.textContent=''},2000)}
 function compteurs(){voitures.forEach((c,k)=>{const t=humains===1?Math.floor(c.p/L):Math.min(TOURS,Math.floor(c.p/L));if(t!==c.tour){c.tour=t;c.el.textContent=humains===1?c.nom+' '+t+' / ∞':c.nom+' '+t+'/'+TOURS;
- if(humains===1&&t>0&&t%20===0)bravo(t)}})}
+ if(humains===1&&t>0&&t%10===0)bravo(t)}})}
 function lancer(n){
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
  humains=n;const nb=n;largeur=Math.max(2,n)*28+18;
