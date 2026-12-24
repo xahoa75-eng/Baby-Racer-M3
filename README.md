@@ -1,5 +1,5 @@
-# Baby Racer M3
+# Baby Racer M³
 
-Jeu de course pour enfant, jouable dans un navigateur.
+Jeu de course pour tout-petits, jouable dans un navigateur, à 1 ou 2 joueurs.
 
-- `index.html` : Super circuit (course de voitures, 1 à 3 joueurs)
+Police : Lilita One (licence dans `menu/licence-police.txt`).
