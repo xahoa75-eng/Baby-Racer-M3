@@ -255,7 +255,7 @@ function vroum(k,boost,A=ac){if(!A)return;try{
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.018);g.gain.setValueAtTime(v,t+d*.5);g.gain.exponentialRampToValueAtTime(.001,t+d);
  p.connect(h);h.connect(g);g.connect(A.destination);moteurs[k]={g,o}}catch(e){}}
 /* musique : un morceau par écran, en boucle ; le bouton ne coupe que la musique, et le choix est retenu */
-const MUSIQUES={"menu": "sons/menu.mp3", "stade": "sons/stade.mp3", "foret": "sons/foret.mp3"},VOLUME=.4,pistes={};
+const MUSIQUES={"menu": "sons/menu.mp3", "stade": "sons/stade.mp3", "dino": "sons/dino.mp3", "foret": "sons/foret.mp3"},VOLUME=.4,pistes={};
 let musiqueOn=true,morceau=null,touche=false;
 try{musiqueOn=localStorage.getItem('musique')!=='non'}catch(e){}
 const hautParleur=on=>'<svg viewBox="0 0 64 56" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20h11L33 6v44L17 36H6Z" fill="'+(on?'#4fd04a" stroke="#13682a':'#f2453a" stroke="#7d1410')+'" stroke-width="5"/>'+(on?[['#13682a',9.5],['#4fd04a',4.5]].map(([c,w])=>`<path d="M42 19c5 5 5 13 0 18M50 11c10 10 10 24 0 34" stroke="${c}" stroke-width="${w}"/>`):[['#eef9ff',15],['#7d1410',10],['#f2453a',5]].map(([c,w])=>`<path d="M9 8 55 48" stroke="${c}" stroke-width="${w}"/>`)).join('')+'</svg>';
