@@ -218,6 +218,19 @@ function dessiner(){
 let sonBrut=fetch('sons/applaudissements.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null),sonBravo=null,enCours=null;
 function preparerSon(){if(!ac||!sonBrut)return;const s=sonBrut;sonBrut=null;s.then(b=>b&&ac.decodeAudioData(b)).then(b=>{sonBravo=b||null}).catch(()=>{})}
 function couperBravo(){if(enCours){try{enCours.stop()}catch(e){}enCours=null}}
+/* vroum très court quand on tapote, un peu plus long et plus aigu pour le boost ; un seul à la fois par joueur */
+const moteurs=[];
+function vroum(k,boost,A=ac){if(!A)return;try{
+ const t=A.currentTime+.005,d=boost?.55:.2,f=(boost?95:88)*(k?.84:1)*(.96+Math.random()*.08),v=boost?.3:.2;
+ if(moteurs[k]){const m=moteurs[k];m.g.gain.cancelScheduledValues(t);m.g.gain.setTargetAtTime(0,t,.012);m.o.forEach(o=>{try{o.stop(t+.08)}catch(e){}})}
+ const g=A.createGain(),p=A.createBiquadFilter(),h=A.createBiquadFilter(),o=[];
+ p.type='lowpass';p.Q.value=3;p.frequency.setValueAtTime(700,t);p.frequency.exponentialRampToValueAtTime(boost?3200:2000,t+d*.55);p.frequency.exponentialRampToValueAtTime(600,t+d);
+ h.type='highpass';h.frequency.value=70;
+ [['sawtooth',1,.6],['sawtooth',1.015,.45],['square',.5,.4]].forEach(([type,r,a])=>{const s=A.createOscillator(),q=A.createGain();s.type=type;q.gain.value=a;
+  s.frequency.setValueAtTime(f*r,t);s.frequency.exponentialRampToValueAtTime(f*r*(boost?3.2:2.1),t+d*.6);s.frequency.exponentialRampToValueAtTime(f*r*(boost?2.3:1.5),t+d);
+  s.connect(q);q.connect(p);s.start(t);s.stop(t+d+.03);o.push(s)});
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.018);g.gain.setValueAtTime(v,t+d*.5);g.gain.exponentialRampToValueAtTime(.001,t+d);
+ p.connect(h);h.connect(g);g.connect(A.destination);moteurs[k]={g,o}}catch(e){}}
 function applaudir(){if(!ac||!sonBravo)return;couperBravo();enCours=ac.createBufferSource();enCours.buffer=sonBravo;enCours.connect(ac.destination);enCours.start()}
 function bravo(t){applaudir();const e=$('decompte');e.textContent='Bravo ! '+t;setTimeout(()=>{if(etat==='course')e.textContent=''},2000)}
 function compteurs(){voitures.forEach((c,k)=>{const t=humains===1?Math.floor(c.p/L):Math.min(TOURS,Math.floor(c.p/L));if(t!==c.tour){c.tour=t;c.el.textContent=humains===1?c.nom+' '+t+' / ∞':c.nom+' '+t+'/'+TOURS;
@@ -234,6 +247,7 @@ function lancer(n){couperBravo();
   const seul=n===1,zone=seul?jeu:b;c.pid=null;
   zone.onpointerdown=e=>{if(seul&&e.target.closest('#menu,.page'))return;e.preventDefault();try{zone.setPointerCapture(e.pointerId)}catch(x){}if(c.pid!=null&&!seul)return;c.pid=e.pointerId;c.appui=c.appui||performance.now();b.classList.add('bas')};
   const lache=e=>{if(c.pid!==e.pointerId)return;c.pid=null;const long=performance.now()-c.appui>=1000;c.appui=0;relacher(b);if(etat!=='course')return;
+   vroum(voitures.indexOf(c),long);
    if(long){c.boost=2.5}else{c.vit=Math.min(1900,c.vit+420)}};
   zone.onpointerup=lache;zone.onpointercancel=e=>{if(c.pid===e.pointerId){c.pid=null;c.appui=0;relacher(b)}}});
  compteurs();montrer('');etat='depart';rebours=3;temps=0}
