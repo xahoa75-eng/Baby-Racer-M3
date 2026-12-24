@@ -111,8 +111,6 @@ function auto(c,k){const i=place(c,k),p=pts[i],a=pts[(i+N-4)%N],b=pts[(i+4)%N],m
  if(c.rot==null)c.rot=but;
  const ecart=Math.atan2(Math.sin(but-c.rot),Math.cos(but-c.rot));c.rot+=ecart*(p.loop?1:.3);
  ctx.save();ctx.translate(ox+(p.x+nx/l*d)*ex,oy+(p.y+ny/l*d)*ey);ctx.rotate(c.rot);ctx.scale(-c.sens,1);
- /* halo : couleur du joueur, pour se reconnaître */
- ctx.beginPath();ctx.ellipse(0,h*.12,w*.56,h*.42,0,0,7);ctx.fillStyle=solo?'#fff36baa':COUL[k]+'88';ctx.fill();ctx.lineWidth=w*.035;ctx.strokeStyle=solo?'#fff36b':COUL[k];ctx.stroke();
  if(c.boost>0)for(let j=0;j<3;j++){ctx.beginPath();ctx.arc(w*(.5+j*.13)+Math.random()*4,0,w*(.12-j*.025),0,7);ctx.fillStyle=['#fff36b','#ffa41f','#ff5a1f'][j];ctx.fill()}
  ctx.imageSmoothingQuality='high';ctx.drawImage(m,-w/2,-h*.68,w,h);
  ctx.restore()}
