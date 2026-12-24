@@ -19,6 +19,9 @@ body{font-family:ui-rounded,"Fredoka",system-ui,sans-serif;touch-action:none;col
 .cpt b{font-weight:400;font-size:1.3em;min-width:1.1ch;text-align:center}
 .cpt small{font-size:.8em}
 .droite{margin-left:auto}
+#son{--u:min(1cqh,.5cqw);position:absolute;top:calc(var(--u)*2);right:calc(var(--u)*2.4);z-index:6;width:max(38px,calc(var(--u)*11.5));justify-content:center;padding:0;cursor:pointer;touch-action:manipulation}
+#son svg{height:74%}
+#son:active{transform:translateY(calc(var(--u)*.6))}
 /* zones à tapoter : tout l'écran, ou une moitié par joueur */
 #zones{position:absolute;inset:0;display:flex}
 .zoneJ{flex:1;touch-action:none;position:relative}
@@ -110,6 +113,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 <div id="avis" hidden></div>
 <div id="vue"><canvas id="c"></canvas><div id="zones"></div><div id="decompte"></div></div>
 <div id="haut"></div>
+<button class="pil" id="son" type="button"></button>
 <div class="page" id="accueil"><div id="fondflou"></div><div id="affiche"><button id="jouer" type="button" aria-label="Jouer"><img src="menu/jouer.webp" alt=""></button></div>
 <button class="rond" id="plein" type="button" aria-label="Plein écran"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button></div>
 <div class="page" id="nombre" hidden><div class="decor"></div><img class="logo" src="menu/logo.webp" alt="Baby Racer M³">
@@ -247,9 +251,27 @@ function vroum(k,boost,A=ac){if(!A)return;try{
   s.connect(q);q.connect(p);s.start(t);s.stop(t+d+.03);o.push(s)});
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.018);g.gain.setValueAtTime(v,t+d*.5);g.gain.exponentialRampToValueAtTime(.001,t+d);
  p.connect(h);h.connect(g);g.connect(A.destination);moteurs[k]={g,o}}catch(e){}}
+/* musique : un morceau par écran, en boucle ; le bouton ne coupe que la musique, et le choix est retenu */
+const MUSIQUES={"menu": "sons/menu.mp3"},VOLUME=1,pistes={};
+let musiqueOn=true,morceau=null,touche=false;
+try{musiqueOn=localStorage.getItem('musique')!=='non'}catch(e){}
+const hautParleur=on=>'<svg viewBox="0 0 64 56" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20h11L33 6v44L17 36H6Z" fill="'+(on?'#4fd04a" stroke="#13682a':'#f2453a" stroke="#7d1410')+'" stroke-width="5"/>'+(on?[['#13682a',9.5],['#4fd04a',4.5]].map(([c,w])=>`<path d="M42 19c5 5 5 13 0 18M50 11c10 10 10 24 0 34" stroke="${c}" stroke-width="${w}"/>`):[['#eef9ff',15],['#7d1410',10],['#f2453a',5]].map(([c,w])=>`<path d="M9 8 55 48" stroke="${c}" stroke-width="${w}"/>`)).join('')+'</svg>';
+/* le morceau qui va avec l'écran affiché */
+const voulu=()=>etat==='fin'?MUSIQUES.victoire||MUSIQUES.menu:PAGES.includes(etat)?MUSIQUES.menu:MUSIQUES[choixC]||MUSIQUES.course||null;
+function musique(){const m=musiqueOn&&touche&&!document.hidden?voulu():null;
+ if(m!==morceau){if(morceau&&pistes[morceau])pistes[morceau].pause();if(m&&morceau!==m&&pistes[m]&&document.hidden===false&&dernier!==m)pistes[m].currentTime=0}
+ morceau=m;if(!m)return;dernier=m;
+ const a=pistes[m]=pistes[m]||Object.assign(new Audio(m),{loop:true,volume:VOLUME});if(a.paused)a.play().catch(()=>{morceau=null})}
+let dernier=null;
+function boutonSon(){const b=$('son');b.innerHTML=hautParleur(musiqueOn);b.setAttribute('aria-label',musiqueOn?'Couper la musique':'Remettre la musique');b.setAttribute('aria-pressed',musiqueOn)}
+/* toujours en haut à droite, à gauche du bouton ou du compteur déjà présent */
+function placerSon(){const p=PAGES.includes(etat),v=p?$(etat).querySelector('.rond'):document.querySelector('#haut .droite');$('son').style.right=v?jeu.clientWidth-v.offsetLeft+jeu.clientHeight*.02+'px':''}
+$('son').onclick=e=>{e.stopPropagation();touche=true;musiqueOn=!musiqueOn;try{localStorage.setItem('musique',musiqueOn?'oui':'non')}catch(x){}boutonSon();musique()};
+addEventListener('pointerup',e=>{if(!touche&&!e.target.closest('#son')){touche=true;musique()}},true);
+document.addEventListener('visibilitychange',()=>musique());
 function applaudir(){if(!ac||!sonBravo)return;couperBravo();enCours=ac.createBufferSource();enCours.buffer=sonBravo;enCours.connect(ac.destination);enCours.start()}
 function bravo(t){applaudir();const e=$('decompte');e.textContent='Bravo ! '+t;setTimeout(()=>{if(etat==='course')e.textContent=''},2000)}
-function compteurs(){voitures.forEach((c,k)=>{const t=humains===1?Math.floor(c.p/L):Math.min(TOURS,Math.floor(c.p/L));if(t!==c.tour){c.tour=t;c.el.textContent=t;
+function compteurs(){voitures.forEach((c,k)=>{const t=humains===1?Math.floor(c.p/L):Math.min(TOURS,Math.floor(c.p/L));if(t!==c.tour){c.tour=t;c.el.textContent=t;placerSon();
  if(humains===1&&t>0&&t%10===0)bravo(t)}})}
 function lancer(n){couperBravo();
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
@@ -267,10 +289,10 @@ function lancer(n){couperBravo();
    vroum(k,long);
    if(long){c.boost=2.5}else{c.vit=Math.min(1900,c.vit+420)}};
   zone.onpointercancel=e=>{if(c.pid===e.pointerId){c.pid=null;c.appui=0}}});
- compteurs();montrer('');etat='depart';rebours=3;temps=0}
+ compteurs();montrer('');etat='depart';rebours=3;temps=0;placerSon();musique()}
 /* pages : accueil, nombre de joueurs, garage, victoire ; aucune pendant la course */
 const PAGES=['accueil','nombre','garage','circuit','fin'];
-function montrer(p){PAGES.forEach(x=>$(x).hidden=x!==p);if(p){etat=p;$('decompte').textContent=''}}
+function montrer(p){PAGES.forEach(x=>$(x).hidden=x!==p);if(p){etat=p;$('decompte').textContent='';placerSon();musique()}}
 function menu(){couperBravo();montrer('nombre')}
 /* Retour pendant la course : on revient au choix du circuit */
 function quitter(){couperBravo();montrer('circuit');choisirC(choixC)}
@@ -303,7 +325,7 @@ function cadrer(){const W=innerWidth,H=innerHeight,p=H>W;jeu.style.width=(p?H:W)
 function placer(W,H){const w=Math.max(W,H*16/9),h=w*9/16,haut=Math.max(H-h,Math.min(0,.64*H-.69*h)),sol=haut+.752*h;
  document.querySelectorAll('.decor').forEach(d=>{d.style.width=w+'px';d.style.height=h+'px';d.style.top=haut+'px'});
  for(const [id,t]of[['vedette',.29],['gagnante',.3]]){const v=$(id),y=Math.min(sol,.735*H),hv=y-t*H;v.style.top=t*H+'px';v.style.height=hv+'px';v.style.width=hv*1.75+'px';if(id==='vedette'||id==='gagnante')v.style.transform='translateX(-50%)'}
- jeu.classList.toggle('large',W/H>1.8)}
+ jeu.classList.toggle('large',W/H>1.8);placerSon()}
 addEventListener('resize',cadrer);
 /* casque dessiné, à la couleur du joueur */
 const casque=k=>`<svg viewBox="0 0 110 104"><path d="M55 6C24 6 7 28 7 56c0 14 2 24 7 32 3 6 9 9 17 9h42c14 0 24-6 28-19 3-7 4-14 4-22C105 27 86 6 55 6Z" fill="${COUL[k]}" stroke="#fff" stroke-width="11" stroke-linejoin="round"/><path d="M55 6C24 6 7 28 7 56c0 14 2 24 7 32 3 6 9 9 17 9h42c14 0 24-6 28-19 3-7 4-14 4-22C105 27 86 6 55 6Z" fill="${COUL[k]}" stroke="#17254a" stroke-width="4.5" stroke-linejoin="round"/><path d="M44 8c-5 9-7 19-7 30h13c0-11 2-21 7-31Zm19-1c-4 10-6 20-6 31h13c0-10 1-20 4-29Z" fill="#fff"/><path d="M12 45c22-8 60-9 88-2 4 1 5 4 5 8l-2 14c-1 5-4 8-9 9-24 5-54 5-76 0-5-1-8-4-8-9V51c0-3 0-5 2-6Z" fill="#26324d" stroke="#17254a" stroke-width="4.5" stroke-linejoin="round"/><path d="M20 51c18-6 46-7 66-4L62 68c-14 1-28 0-40-2-3 0-5-2-5-5v-6c0-2 1-3 3-4Z" fill="#7f95ba"/><path d="M22 34C26 22 34 16 42 13" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/></svg>`;
@@ -351,6 +373,7 @@ cartesC.forEach(b=>{if(b.dataset.c)b.onclick=()=>choisirC(b.dataset.c);
 $('retourC').onclick=()=>{tour=joueurs-1;montrer('garage');preparer()};
 $('partir').onclick=()=>{tour=0;lancer(joueurs)};
 charger('stade');
+boutonSon();
 document.addEventListener('contextmenu',e=>e.preventDefault());
 cadrer();
 let avant=performance.now();
