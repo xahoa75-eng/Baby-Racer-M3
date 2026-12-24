@@ -309,7 +309,7 @@ function lancer(n){couperBravo();
   zone.onpointerdown=e=>{e.preventDefault();try{zone.setPointerCapture(e.pointerId)}catch(x){}c.pid=e.pointerId;c.appui=c.appui||performance.now()};
   zone.onpointerup=e=>{if(c.pid!==e.pointerId)return;c.pid=null;const long=performance.now()-c.appui>=1000;c.appui=0;if(etat!=='course')return;
    vroum(k,long);
-   if(long){c.boost=2.5}else{c.vit=Math.min(1900,c.vit+420)}};
+   if(long){c.boost=2.5}else{c.vit=Math.min(1520,c.vit+420)}};
   zone.onpointercancel=e=>{if(c.pid===e.pointerId){c.pid=null;c.appui=0}}});
  compteurs();montrer('');etat='depart';rebours=3;temps=0;placerSon();musique()}
 /* pages : accueil, nombre de joueurs, garage, victoire ; aucune pendant la course */
@@ -324,7 +324,7 @@ function avancer(dt){
   if(etat!=='course')continue;
   if(c.robot){c.vit=900+170*Math.sin(temps*.7);if(Math.random()<dt/25)c.boost=2}
   else c.vit*=Math.exp(-dt*.9);
-  let v=c.vit;if(c.boost>0){c.boost-=dt;v=2400}
+  let v=c.vit;if(c.boost>0){c.boost-=dt;v=1920}
   const p=pts[Math.floor((depart*L/N+c.p)/(L/N))%N];if((p.loop||p.haut)&&v<320)v=300;
   c.p+=v*dt*(L/7626)}
  if(etat!=='course')return;
