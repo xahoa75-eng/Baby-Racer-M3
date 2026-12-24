@@ -255,7 +255,7 @@ function vroum(k,boost,A=ac){if(!A)return;try{
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.018);g.gain.setValueAtTime(v,t+d*.5);g.gain.exponentialRampToValueAtTime(.001,t+d);
  p.connect(h);h.connect(g);g.connect(A.destination);moteurs[k]={g,o}}catch(e){}}
 /* musique : un morceau par écran, en boucle ; le bouton ne coupe que la musique, et le choix est retenu */
-const MUSIQUES={"menu": "sons/menu.mp3"},VOLUME=.8,pistes={};
+const MUSIQUES={"menu": "sons/menu.mp3", "stade": "sons/stade.mp3"},VOLUME=.8,pistes={};
 let musiqueOn=true,morceau=null,touche=false;
 try{musiqueOn=localStorage.getItem('musique')!=='non'}catch(e){}
 const hautParleur=on=>'<svg viewBox="0 0 64 56" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20h11L33 6v44L17 36H6Z" fill="'+(on?'#4fd04a" stroke="#13682a':'#f2453a" stroke="#7d1410')+'" stroke-width="5"/>'+(on?[['#13682a',9.5],['#4fd04a',4.5]].map(([c,w])=>`<path d="M42 19c5 5 5 13 0 18M50 11c10 10 10 24 0 34" stroke="${c}" stroke-width="${w}"/>`):[['#eef9ff',15],['#7d1410',10],['#f2453a',5]].map(([c,w])=>`<path d="M9 8 55 48" stroke="${c}" stroke-width="${w}"/>`)).join('')+'</svg>';
@@ -311,7 +311,7 @@ function lancer(n){couperBravo();
    vroum(k,long);
    if(long){c.boost=2.5}else{c.vit=Math.min(1520,c.vit+420)}};
   zone.onpointercancel=e=>{if(c.pid===e.pointerId){c.pid=null;c.appui=0}}});
- compteurs();montrer('');etat='depart';rebours=3;temps=0;placerSon();musique()}
+ compteurs();montrer('');etat='depart';rebours=3;temps=0;placerSon();{const q=pistes[MUSIQUES[choixC]];if(q&&!q.src)q.pos=0}musique()}
 /* pages : accueil, nombre de joueurs, garage, victoire ; aucune pendant la course */
 const PAGES=['accueil','nombre','garage','circuit','fin'];
 function montrer(p){PAGES.forEach(x=>$(x).hidden=x!==p);if(p){etat=p;$('decompte').textContent='';placerSon();musique()}}
