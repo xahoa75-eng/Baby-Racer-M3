@@ -68,18 +68,18 @@ const TOURS=50,K=0.577,NOMS=['Bleu','Rouge','Vert'],COUL=['#1f6fe0','#e8321a','#
 /* circuit dessiné : points relevés sur l'image (pixels) ; h = en hauteur, l = looping */
 const T=[[232,588],[290,589],[345,588,'l'],
 [400,578,'l'],[432,545,'l'],[446,490,'l'],[443,420,'l'],[420,355,'l'],[365,311,'l'],[322,342,'l'],[299,405,'l'],[298,468,'l'],[318,512,'l'],[360,532,'l'],[405,522,'l'],
-[470,511],[540,520],[620,540],[700,545],[765,536],[810,548],[842,540],[868,500],[892,445],[915,413],[941,413],[966,411],[990,435],[1018,490],[1050,530],[1085,543],[1150,549],[1225,560],[1290,580],[1345,593],[1400,585],[1445,565],[1452,540],[1425,515],[1390,482],[1410,455],[1465,425],[1500,385],[1510,320],[1508,240],[1492,170],[1455,118],[1395,92],[1340,100],[1290,124],[1262,160],[1268,205],[1295,255],[1340,295],[1363,335],[1350,368],[1305,376],[1240,387],[1150,392],[1070,391],[1000,389],
+[470,511],[540,520],[620,540],[700,545],[744.5,543.2,'v'],[800,537.5,'v'],[860,523,'v'],[920.5,517.2,'v'],[981,523,'v'],[1041,537.5,'v'],[1096.5,543.2],[1150,549],[1225,560],[1290,580],[1345,593],[1400,585],[1445,565],[1452,540],[1425,515],[1390,482],[1410,455],[1465,425],[1500,385],[1510,320],[1508,240],[1492,170],[1455,118],[1395,92],[1340,100],[1290,124],[1262,160],[1268,205],[1295,255],[1340,295],[1363,335],[1350,368],[1305,376],[1240,387],[1150,392],[1070,391],[1000,389],
 [945,405],[890,375],[858,330],[855,290],[875,235],[915,190],[975,172],[1040,190],[1078,235],[1068,285],[1020,318],[955,322],[895,300],
 [862,255,'h'],[848,195,'h'],[865,135,'h'],[910,95,'h'],[970,80,'h'],[1035,92,'h'],[1075,125,'h'],[1078,165,'h'],[1045,200,'h'],[990,212,'h'],[920,218,'h'],[860,245,'h'],[800,295,'h'],[740,342,'h'],[680,378,'h'],[630,390],
 [575,378],[530,345],[512,300],[525,258],[555,232],[595,225],[640,205],[688,165],[698,115],[668,90],[612,74],[554,80],[510,104],[465,135],[446,190],[438,240],[408,272],[365,282],[318,272],[290,245],[284,205],[298,160],[298,115],[268,85],[220,72],[170,80],[132,110],[122,160],[130,210],[145,255],[152,290],[132,315],[85,340],[55,378],[65,415],[105,438],[132,462],[115,492],[65,515],[35,545],[45,575],[90,598],[160,594]];
 const brut=[],n=T.length;
 for(let i=0;i<n;i++){const a=T[(i+n-1)%n],b=T[i],c=T[(i+1)%n],d=T[(i+2)%n];
  for(let k=0;k<12;k++){const t=k/12,f=j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t);
-  brut.push({x:f(0),y:f(1),loop:b[2]==='l',haut:b[2]==='h'})}}
+  brut.push({x:f(0),y:f(1),loop:b[2]==='l',haut:b[2]==='h',vrille:b[2]==='v'})}}
 let cum=[0];for(let i=1;i<=brut.length;i++){const a=brut[i-1],b=brut[i%brut.length];cum[i]=cum[i-1]+Math.hypot(b.x-a.x,b.y-a.y)}
 const L=cum[brut.length],N=Math.round(L/4),pts=[];
 for(let i=0,j=0;i<N;i++){const s=i*L/N;while(cum[j+1]<s)j++;const a=brut[j],b=brut[(j+1)%brut.length],t=(s-cum[j])/(cum[j+1]-cum[j]||1);
- pts.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,loop:a.loop,haut:a.haut})}
+ pts.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,loop:a.loop,haut:a.haut,vrille:a.vrille})}
 const depart=0;
 let voitures=[],humains=1,etat='menu',largeur=0,temps=0,rebours=0,ac;
 /* morceaux du décor qui passent devant les voitures */
@@ -98,19 +98,26 @@ const MODELES=['tigre','dino','pompier','bulle','monstre','fusee','requin'].map(
  m.img.src='voiture-'+n+'.webp';return m});
 /* au départ, les voitures sont dessinées en file ; l'écart disparaît en roulant et ne change pas le score */
 const place=(c,k)=>{const n=voitures.length,e=n>1?((n-1)/2-k)*78*Math.max(0,1-c.p/1200):0;return Math.floor(((c.p+e+L)%L)/(L/N))%N};
+/* vrille : angle de la piste (un tour complet), même calcul que pour le dessin */
+const torsion=x=>{const q=Math.max(0,Math.min(1,(x-744.5)/352)),D=.2,z=q<D?q*q/(2*D):q>1-D?(1-D)-(1-q)**2/(2*D):q-D/2;return 2*Math.PI*z/(1-D)};
 function auto(c,k){const i=place(c,k),p=pts[i],a=pts[(i+N-4)%N],b=pts[(i+4)%N],m=MODELES[c.modele||0].mini;
  if(!m)return;
- const dx=(b.x-a.x)*ex,dy=(b.y-a.y)*ey,ang=Math.atan2(dy,dx),nx=-(b.y-a.y),ny=b.x-a.x,l=Math.hypot(nx,ny)||1,d=(k-(voitures.length-1)/2)*17;
+ const dx=(b.x-a.x)*ex,dy=(b.y-a.y)*ey,ang=Math.atan2(dy,dx),nx=-(b.y-a.y),ny=b.x-a.x,l=Math.hypot(nx,ny)||1,tour=p.vrille?torsion(p.x):0,
+  /* dans la vrille, la file de chaque voiture suit la torsion de la piste */
+  d=(k-(voitures.length-1)/2)*17*(p.vrille?(.64*Math.cos(tour)+Math.sin(tour))/.64:1);
  const solo=voitures.length===1,w=(solo?112:78)*Math.min(ex,ey),h=w*m.height/m.width;
  /* sens : 1 = roule vers la droite (image retournée) ; dans le looping la voiture tourne vraiment */
  if(c.sens==null)c.sens=1;
  let but;
  if(p.loop){c.sens=1;but=ang}
+ else if(p.vrille){c.sens=1;but=ang}
  else{const q=Math.cos(ang);if(q>.25)c.sens=1;else if(q<-.25)c.sens=-1;
   but=c.sens*Math.max(-.6,Math.min(.6,Math.atan2(dy,Math.abs(dx))*.55))}
  if(c.rot==null)c.rot=but;
  const ecart=Math.atan2(Math.sin(but-c.rot),Math.cos(but-c.rot));c.rot+=ecart*(p.loop?1:.3);
  ctx.save();ctx.translate(ox+(p.x+nx/l*d)*ex,oy+(p.y+ny/l*d)*ey);ctx.rotate(c.rot);ctx.scale(-c.sens,1);
+ /* tonneau : la voiture passe la tête en bas puis revient, sans jamais devenir trop plate */
+ if(p.vrille){const q=Math.cos(tour);ctx.scale(1,Math.sign(q||1)*Math.max(.35,Math.sqrt(Math.abs(q))))}
  /* halo : couleur du joueur, pour se reconnaître */
  ctx.beginPath();ctx.ellipse(0,h*.12,w*.56,h*.42,0,0,7);ctx.fillStyle=solo?'#fff36baa':COUL[k]+'88';ctx.fill();ctx.lineWidth=w*.035;ctx.strokeStyle=solo?'#fff36b':COUL[k];ctx.stroke();
  if(c.boost>0)for(let j=0;j<3;j++){ctx.beginPath();ctx.arc(w*(.5+j*.13)+Math.random()*4,0,w*(.12-j*.025),0,7);ctx.fillStyle=['#fff36b','#ffa41f','#ff5a1f'][j];ctx.fill()}
@@ -125,9 +132,9 @@ function dessiner(){
  ctx.drawImage(fond,ox,oy,1536*ex,665*ey);
  const liste=voitures.map((c,k)=>({c,k,p:pts[place(c,k)]}));
  liste.sort((a,b)=>a.p.y-b.p.y||a.k-b.k);
- liste.filter(v=>!v.p.haut&&!v.p.loop).forEach(v=>auto(v.c,v.k));
+ liste.filter(v=>!v.p.haut&&!v.p.loop&&!v.p.vrille).forEach(v=>auto(v.c,v.k));
  decor(DEVANT.spirale);decor(DEVANT.boucle);decor(DEVANT.arche);
- liste.filter(v=>v.p.haut||v.p.loop).forEach(v=>auto(v.c,v.k))}
+ liste.filter(v=>v.p.haut||v.p.loop||v.p.vrille).forEach(v=>auto(v.c,v.k))}
 function bip(f,f2,d,t){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=t;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(.12,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start();o.stop(n+d)}
 function applaudir(){if(!ac)return;const n=ac.sampleRate,buf=ac.createBuffer(1,n*3,n),d=buf.getChannelData(0);
  /* beaucoup de claquements de mains, très courts, au hasard */
@@ -162,7 +169,7 @@ function avancer(dt){
   if(c.robot){c.vit=900+170*Math.sin(temps*.7);if(Math.random()<dt/25)c.boost=2}
   else c.vit*=Math.exp(-dt*.9);
   let v=c.vit;if(c.boost>0){c.boost-=dt;v=2400}
-  const p=pts[Math.floor((depart*L/N+c.p)/(L/N))%N];if((p.loop||p.haut)&&v<320)v=300;
+  const p=pts[Math.floor((depart*L/N+c.p)/(L/N))%N];if((p.loop||p.haut||p.vrille)&&v<320)v=300;
   c.p+=v*dt*(L/7626)}
  if(etat!=='course')return;
  temps+=dt;compteurs();
