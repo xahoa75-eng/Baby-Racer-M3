@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Baby Racer M³</title>
-<meta name="claude:search" content="Baby Racer M³ : jeu de course cartoon pour tout-petits, façon circuit électrique, pour 1 ou 2 joueurs. On choisit parmi 13 voitures rigolotes (tigre, dino, sushi, ours...), on tapote pour avancer et un appui d'une seconde donne un boost. Circuit avec looping, spirale et pont. Seul : tours illimités ; à deux : premier à 50 tours.">
+<meta name="claude:search" content="Baby Racer M³ : jeu de course cartoon pour tout-petits, façon circuit électrique, pour 1 ou 2 joueurs. On choisit parmi 13 voitures rigolotes (tigre, dino, sushi, ours...), on tapote pour avancer et un appui d'une seconde donne un boost. Deux circuits à choisir : Stade Soleil et Dino Parc. Seul : tours illimités ; à deux : premier à 50 tours.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#4f9f35}
@@ -72,6 +72,22 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 #choisir{position:absolute;right:2.5cqw;bottom:3.4cqh;width:42cqh;z-index:4;filter:drop-shadow(0 2px 4px #0005)}
 #choisir img{width:100%}
 #choisir:disabled{filter:grayscale(1) opacity(.7)}
+/* choix du circuit : l'image complète, avec des zones à toucher posées dessus */
+#circuit{background:#3b8fd6}
+#circuit .flou{position:absolute;inset:-6%;background:url(menu/circuits.jpg) center/100% 100%;filter:blur(22px)}
+#panneau{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100cqw,177.78cqh);aspect-ratio:16/9;background:url(menu/circuits.jpg) center/100% 100%;container-type:size}
+.large #panneau{-webkit-mask-image:linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000);mask-image:linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000)}
+.page .zone{position:absolute;border-radius:3cqh}
+.carteC{top:35.9%;width:21.6%;height:45.9%;border-radius:4.4cqh!important;transition:transform .15s}
+.carteC.choisi{box-shadow:0 0 0 1cqh #fff7b0,0 0 0 1.7cqh #ffc928,0 0 6cqh 2.4cqh #ffe45c;animation:brille 1s ease-in-out infinite alternate}
+@keyframes brille{to{box-shadow:0 0 0 1cqh #fff,0 0 0 1.9cqh #ffd94a,0 0 8cqh 4cqh #fff08a}}
+.carteC em{display:none;position:absolute;right:-5%;top:56%;padding:1cqh 2.2cqh;font-style:normal;font-size:3.5cqh;line-height:1.15;background:linear-gradient(#4fc04a,#23913a);border:.5cqh solid #13682a;border-radius:1cqh;transform:rotate(-7deg);text-shadow:0 .3cqh 0 #0f5a22}
+.carteC.choisi em{display:block}
+.carteC.ferme{background:#14264acc}
+.carteC.ferme svg{height:13cqh;display:block;margin:0 auto 1.4cqh}
+.carteC.ferme span{font-size:5cqh}
+.carteC.non{animation:non .35s}
+@keyframes non{25%,75%{transform:translateX(-1.4cqh)}50%{transform:translateX(1.4cqh)}}
 /* victoire */
 #titrefin{position:absolute;left:0;right:0;top:5cqh;text-align:center;font-size:13cqh;line-height:1.1}
 #tempsfin{position:absolute;left:0;right:0;top:20.5cqh;text-align:center;font-size:6.4cqh}
@@ -101,37 +117,52 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 <img id="vedette" alt="">
 <button class="fl" id="prec" type="button" aria-label="Voiture précédente"><img src="menu/fleche-gauche.webp" alt=""></button><button class="fl" id="suiv" type="button" aria-label="Voiture suivante"><img src="menu/fleche-droite.webp" alt=""></button>
 <div id="rail"></div><button id="choisir" type="button" aria-label="Prêt !"><img src="menu/pret.webp" alt=""></button></div>
+<div class="page" id="circuit" hidden><div class="flou"></div><div id="panneau">
+<button class="zone" type="button" id="retourC" aria-label="Retour" style="left:1.6%;top:2.6%;width:14.2%;height:9.4%"></button>
+<button class="zone carteC" type="button" data-c="stade" aria-label="Stade Soleil" style="left:3.9%"><em>SÉLECTIONNÉ</em></button>
+<button class="zone carteC" type="button" data-c="dino" aria-label="Dino Parc" style="left:27.45%"><em>SÉLECTIONNÉ</em></button>
+<button class="zone carteC ferme" type="button" aria-label="Forêt des Fleurs, bientôt" style="left:51%"></button>
+<button class="zone carteC ferme" type="button" aria-label="Volcan Turbo, bientôt" style="left:74.55%"></button>
+<button class="zone" type="button" id="partir" aria-label="C'est parti !" style="left:37.3%;top:85.2%;width:25.4%;height:11.8%"></button></div></div>
 <div class="page" id="fin" hidden><div class="decor"></div><div id="titrefin" class="contour"></div><div id="tempsfin" class="contour"></div><img id="gagnante" alt=""><div class="bas"><button class="vert" id="rejouer" type="button">REJOUER</button><button class="vert jaune" id="autre" type="button">MENU</button></div></div>
 </div>
 <script>
 const $=id=>document.getElementById(id),jeu=$('jeu'),cv=$('c'),ctx=cv.getContext('2d');
 const TOURS=50,K=0.577,NOMS=['Bleu','Rouge'],COUL=['#1f6fe0','#e8321a'];
 /* circuit dessiné : points relevés sur l'image (pixels) ; h = en hauteur, l = looping */
-const T=[[232,588],[290,589],[345,588,'l'],
+/* circuits : points relevés sur l'image ; devant = morceaux du décor qui passent devant les voitures
+   l / g = looping pris vers la droite / la gauche, h = en hauteur, d = passe derrière le décor, t = dans le tunnel */
+const CIRCUITS={
+stade:{img:'circuit.jpg',W:1536,H:665,solo:112,duo:78,voie:17,T:[[232,588],[290,589],[345,588,'l'],
 [400,578,'l'],[432,545,'l'],[446,490,'l'],[443,420,'l'],[420,355,'l'],[365,311,'l'],[322,342,'l'],[299,405,'l'],[298,468,'l'],[318,512,'l'],[360,532,'l'],[405,522,'l'],
 [470,511],[540,520],[620,540],[700,545],[765,542],[812,542],[851,526],[879,481],[902,436],[934,413],[964,421],[985,451],[1012,496],[1044,533],[1087,545],[1150,549],[1225,560],[1290,580],[1345,593],[1400,585],[1430,566],[1434,541],[1425,515],[1390,482],[1410,455],[1465,425],[1484,385],[1493,320],[1490,240],[1477,172],[1455,118],[1395,92],[1340,100],[1290,124],[1262,160],[1268,205],[1295,255],[1340,295],[1363,335],[1350,368],[1305,376],[1240,387],[1150,392],[1070,391],[1000,389],
 [945,405],[890,375],[858,330],[855,290],[875,235],[915,190],[975,172],[1040,190],[1078,235],[1068,285],[1020,318],[955,322],[895,300],
 [862,255,'h'],[848,195,'h'],[865,135,'h'],[910,95,'h'],[970,80,'h'],[1035,92,'h'],[1075,125,'h'],[1078,165,'h'],[1045,200,'h'],[990,212,'h'],[920,218,'h'],[860,245,'h'],[800,295,'h'],[740,342,'h'],[680,378,'h'],[630,390],
-[575,378],[530,345],[512,300],[525,258],[555,232],[595,226],[632,200],[658,162],[659,122],[640,90],[604,76],[554,82],[510,104],[465,135],[446,190],[438,240],[408,272],[365,282],[318,272],[290,245],[284,205],[298,160],[298,115],[268,85],[220,72],[170,80],[132,110],[122,160],[130,210],[145,255],[152,290],[132,315],[85,340],[55,378],[65,415],[105,438],[132,462],[115,492],[65,515],[35,545],[45,575],[90,598],[160,594]];
-const brut=[],n=T.length;
-for(let i=0;i<n;i++){const a=T[(i+n-1)%n],b=T[i],c=T[(i+1)%n],d=T[(i+2)%n];
- for(let k=0;k<12;k++){const t=k/12,f=j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t);
-  brut.push({x:f(0),y:f(1),loop:b[2]==='l',haut:b[2]==='h'})}}
-let cum=[0];for(let i=1;i<=brut.length;i++){const a=brut[i-1],b=brut[i%brut.length];cum[i]=cum[i-1]+Math.hypot(b.x-a.x,b.y-a.y)}
-const L=cum[brut.length],N=Math.round(L/4),pts=[];
-for(let i=0,j=0;i<N;i++){const s=i*L/N;while(cum[j+1]<s)j++;const a=brut[j],b=brut[(j+1)%brut.length],t=(s-cum[j])/(cum[j+1]-cum[j]||1);
- pts.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,loop:a.loop,haut:a.haut})}
+[575,378],[530,345],[512,300],[525,258],[555,232],[595,226],[632,200],[658,162],[659,122],[640,90],[604,76],[554,82],[510,104],[465,135],[446,190],[438,240],[408,272],[365,282],[318,272],[290,245],[284,205],[298,160],[298,115],[268,85],[220,72],[170,80],[132,110],[122,160],[130,210],[145,255],[152,290],[132,315],[85,340],[55,378],[65,415],[105,438],[132,462],[115,492],[65,515],[35,545],[45,575],[90,598],[160,594]],
+devant:[[[[282,450],[290,370],[318,318],[362,295],[408,318],[445,380],[462,460],[455,525],[425,578],[372,612],[372,578],[420,535],[440,470],[428,390],[400,340],[362,325],[328,345],[304,400],[298,470],[312,520],[345,550],[372,555],[372,605],[322,565],[290,515]]],
+ [[[170,540],[198,540],[198,645],[170,645]],[[171,549],[229,460],[236,459],[251,470],[251,478],[196,567]],[[228,460],[250,455],[250,550],[228,550]]],
+ [[[822,185],[835,125],[880,75],[965,52],[1040,62],[1090,100],[1108,150],[1100,195],[1060,228],[975,240],[975,190],[1010,180],[1033,160],[1033,142],[1015,124],[965,110],[915,118],[885,140],[878,175],[888,212],[845,225]],
+  [[975,180],[975,240],[900,245],[840,275],[760,335],[690,385],[645,402],[640,348],[700,322],[780,265],[840,215],[900,180]]]].flat()},
+dino:{img:'circuit-dino.jpg',W:2048,H:1100,solo:138,duo:98,voie:20,T:[[955,942],[1010,922],[1080,895],[1180,858],[1270,825,"l"],[1345,783,"l"],[1403,725,"l"],[1440,650,"l"],[1455,570,"l"],[1448,500,"l"],[1415,445,"l"],[1345,415,"l"],[1270,423,"l"],[1207,473,"l"],[1167,550,"l"],[1155,630,"l"],[1175,695,"l"],[1215,738,"ld"],[1290,756,"ld"],[1390,748,"ld"],[1480,725,"ld"],[1535,720],[1570,755],[1565,810],[1575,860],[1630,887],[1720,885],[1800,890],[1880,860],[1935,805],[1955,745],[1920,685],[1850,650],[1760,640],[1680,648],[1610,648],[1575,615],[1594,568],[1659,527],[1735,500],[1773,461],[1757,432],[1703,410],[1642,388],[1613,347],[1655,307],[1735,287],[1817,268],[1877,243],[1893,208],[1855,181],[1790,161],[1719,145],[1650,132],[1600,126,"t"],[1350,185,"t"],[1120,248,"t"],[1055,270],[985,290],[915,325],[895,370],[925,410],[1000,435],[1070,460],[1080,500],[1030,533],[960,560],[890,577],[820,592],[710,598],[620,630],[570,690],[590,750],[670,788],[780,802],[900,792],[990,750],[1028,685],[1005,625],[935,588,"h"],[860,557,"h"],[760,517,"h"],[650,472,"h"],[590,448,"h"],[532,423,"g"],[475,360,"g"],[437,290,"g"],[428,215,"g"],[447,165,"g"],[492,130,"g"],[560,127,"g"],[617,165,"g"],[645,230,"g"],[648,300,"g"],[622,352,"g"],[570,380,"gd"],[510,380,"gd"],[440,370,"gd"],[370,350],[290,338],[190,340],[125,370],[115,420],[165,468],[250,500],[350,550],[395,610],[370,670],[290,715],[180,755],[110,810],[95,870],[130,920],[210,945],[310,930],[390,880],[460,840],[530,850],[550,900],[510,955],[510,1010],[560,1045],[640,1040],[750,1010],[860,975]],
+devant:[[[1289,851],[1343,826],[1397,783],[1436,734],[1468,668],[1482,598],[1482,543],[1417,554],[1414,587],[1397,641],[1370,685],[1343,715],[1310,742],[1278,766],[1234,791],[1169,826],[1180,859]],[[1460,657],[1480,657],[1491,761],[1506,768],[1506,777],[1474,788],[1447,775],[1459,764]],[[1196,712],[1234,753],[1289,775],[1283,783],[1229,768],[1180,728]],[[395,239],[400,292],[419,345],[445,393],[477,430],[525,464],[562,424],[525,398],[493,366],[474,334],[458,292],[453,239]],[[416,361],[437,377],[439,414],[450,419],[424,432],[401,419],[412,414]],[[617,313],[626,313],[594,372],[551,399],[533,402],[535,395],[572,382],[604,350]],[[705,464],[806,504],[901,544],[933,560],[980,584],[970,615],[901,610],[864,607],[819,594],[716,546],[673,541]],[[1480,20],[1703,20],[1703,160],[1690,230],[1480,230]],[[1072,189],[1147,184],[1152,260],[1054,363],[983,385],[943,355],[956,347],[989,322],[1035,295],[1060,268],[1076,271],[1087,243],[1075,211]],[[864,162],[874,107],[1038,80],[1147,113],[1147,197],[1114,197],[1065,186],[1046,197],[1027,213],[1000,213],[978,216],[956,208],[934,197],[918,181],[902,184],[888,197]],[[902,805],[929,799],[994,813],[1035,840],[1052,865],[1043,908],[1030,897],[1000,870],[940,848],[899,854]],[[1041,881],[1060,870],[1079,884],[1079,973],[1060,982],[1041,973]],[[803,809],[819,793],[843,811],[843,822],[819,822],[814,838],[784,838]],[[116,504],[236,476],[248,485],[248,506],[254,610],[212,610],[212,520],[127,536],[116,530]]]}};
+let C=null,L=1,N=1,pts=[],fond=null,choixC='stade';
 const depart=0;
+function charger(nom){C=CIRCUITS[nom];
+ if(!C.fond){C.fond=new Image();C.fond.src=C.img;tracer(C)}
+ fond=C.fond;L=C.L;N=C.N;pts=C.pts}
+function tracer(C){const T=C.T,brut=[],n=T.length;
+ for(let i=0;i<n;i++){const a=T[(i+n-1)%n],b=T[i],c=T[(i+1)%n],d=T[(i+2)%n],s=b[2]||'';
+  for(let k=0;k<12;k++){const t=k/12,f=j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t);
+   brut.push({x:f(0),y:f(1),loop:s.includes('l')?1:s.includes('g')?-1:0,haut:s.includes('h'),derriere:s.includes('d'),tunnel:s.includes('t')})}}
+ const cum=[0];for(let i=1;i<=brut.length;i++){const a=brut[i-1],b=brut[i%brut.length];cum[i]=cum[i-1]+Math.hypot(b.x-a.x,b.y-a.y)}
+ const L=C.L=cum[brut.length],N=C.N=Math.round(L/4),p=C.pts=[];
+ for(let i=0,j=0;i<N;i++){const s=i*L/N;while(cum[j+1]<s)j++;const a=brut[j],b=brut[(j+1)%brut.length],t=(s-cum[j])/(cum[j+1]-cum[j]||1);
+  p.push({...a,x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,vu:a.tunnel?0:1})}
+ /* fondu à l'entrée et à la sortie du tunnel */
+ for(let i=0;i<N;i++)if(!p[i].tunnel)for(let k=1;k<12;k++)if(p[(i+k)%N].tunnel||p[(i+N-k)%N].tunnel){p[i].vu=k/12;break}}
 let voitures=[],humains=1,etat='accueil',largeur=0,temps=0,rebours=0,ac;
-/* morceaux du décor qui passent devant les voitures */
-const DEVANT={
- boucle:[[[282,450],[290,370],[318,318],[362,295],[408,318],[445,380],[462,460],[455,525],[425,578],[372,612],[372,578],[420,535],[440,470],[428,390],[400,340],[362,325],[328,345],[304,400],[298,470],[312,520],[345,550],[372,555],[372,605],[322,565],[290,515]]],
- arche:[[[170,540],[198,540],[198,645],[170,645]],[[171,549],[229,460],[236,459],[251,470],[251,478],[196,567]],[[228,460],[250,455],[250,550],[228,550]]],
- spirale:[[[822,185],[835,125],[880,75],[965,52],[1040,62],[1090,100],[1108,150],[1100,195],[1060,228],[975,240],[975,190],[1010,180],[1033,160],[1033,142],[1015,124],[965,110],[915,118],[885,140],[878,175],[888,212],[845,225]],
-  [[975,180],[975,240],[900,245],[840,275],[760,335],[690,385],[645,402],[640,348],[700,322],[780,265],[840,215],[900,180]]]};
-const fond=new Image();fond.src='circuit.jpg';
 let ex=1,ey=1,ox=0,oy=0;
-function redessiner(polys){ctx.save();ctx.beginPath();polys.forEach(q=>{q.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath()});ctx.clip();ctx.drawImage(fond,0,0,1536,665);ctx.restore()}
+function redessiner(polys){ctx.save();ctx.beginPath();polys.forEach(q=>{q.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath()});ctx.clip();ctx.drawImage(fond,0,0,C.W,C.H);ctx.restore()}
 /* voitures : images de profil 3/4, l'avant vers la gauche */
 const MODELES=['tigre','dino','pompier','bulle','monstre','fusee','requin','sushi','renard','elephant','biche','ours','bolide'].map(n=>{const m={nom:n,img:new Image(),mini:null};
  /* copie réduite : plus nette et plus rapide à dessiner en petit */
@@ -140,18 +171,18 @@ const MODELES=['tigre','dino','pompier','bulle','monstre','fusee','requin','sush
 /* au départ, les voitures sont dessinées en file ; l'écart disparaît en roulant et ne change pas le score */
 const place=(c,k)=>{const n=voitures.length,e=n>1?((n-1)/2-k)*78*Math.max(0,1-c.p/1200):0;return Math.floor(((c.p+e+L)%L)/(L/N))%N};
 function auto(c,k){const i=place(c,k),p=pts[i],a=pts[(i+N-4)%N],b=pts[(i+4)%N],m=MODELES[c.modele||0].mini;
- if(!m)return;
- const dx=(b.x-a.x)*ex,dy=(b.y-a.y)*ey,ang=Math.atan2(dy,dx),nx=-(b.y-a.y),ny=b.x-a.x,l=Math.hypot(nx,ny)||1,d=(k-(voitures.length-1)/2)*17;
- const solo=voitures.length===1,w=(solo?112:78)*Math.min(ex,ey),h=w*m.height/m.width;
+ if(!m||!p.vu)return;
+ const dx=(b.x-a.x)*ex,dy=(b.y-a.y)*ey,ang=Math.atan2(dy,dx),nx=-(b.y-a.y),ny=b.x-a.x,l=Math.hypot(nx,ny)||1,d=(k-(voitures.length-1)/2)*C.voie;
+ const solo=voitures.length===1,w=(solo?C.solo:C.duo)*Math.min(ex,ey),h=w*m.height/m.width;
  /* sens : 1 = roule vers la droite (image retournée) ; dans le looping la voiture tourne vraiment */
  if(c.sens==null)c.sens=1;
  let but;
- if(p.loop){c.sens=1;but=ang}
+ if(p.loop){c.sens=p.loop;but=p.loop>0?ang:ang-Math.PI}
  else{const q=Math.cos(ang);if(q>.25)c.sens=1;else if(q<-.25)c.sens=-1;
   but=c.sens*Math.max(-.6,Math.min(.6,Math.atan2(dy,Math.abs(dx))*.55))}
  if(c.rot==null)c.rot=but;
  const ecart=Math.atan2(Math.sin(but-c.rot),Math.cos(but-c.rot));c.rot+=ecart*(p.loop?1:.3);
- ctx.save();ctx.translate(ox+(p.x+nx/l*d)*ex,oy+(p.y+ny/l*d)*ey);ctx.rotate(c.rot);ctx.scale(-c.sens,1);
+ ctx.save();ctx.globalAlpha=p.vu;ctx.translate(ox+(p.x+nx/l*d)*ex,oy+(p.y+ny/l*d)*ey);ctx.rotate(c.rot);ctx.scale(-c.sens,1);
  if(c.boost>0)for(let j=0;j<3;j++){ctx.beginPath();ctx.arc(w*(.5+j*.13)+Math.random()*4,0,w*(.12-j*.025),0,7);ctx.fillStyle=['#fff36b','#ffa41f','#ff5a1f'][j];ctx.fill()}
  ctx.imageSmoothingQuality='high';ctx.drawImage(m,-w/2,-h*.68,w,h);
  ctx.restore()}
@@ -159,14 +190,16 @@ function dessiner(){
  const W=cv.clientWidth,H=cv.clientHeight,r=Math.min(devicePixelRatio||1,2);
  if(cv.width!==Math.round(W*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(W*r);cv.height=Math.round(H*r)}
  ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,W,H);
- const e=Math.min(W/1536,H/665);ex=Math.min(W/1536,e*1.25);ey=Math.min(H/665,e*1.25);ox=(W-1536*ex)/2;oy=(H-665*ey)/2;
+ if(!fond.complete||!fond.naturalWidth)return;
+ const e=Math.min(W/C.W,H/C.H);ex=Math.min(W/C.W,e*1.25);ey=Math.min(H/C.H,e*1.25);ox=(W-C.W*ex)/2;oy=(H-C.H*ey)/2;
  const decor=polys=>{ctx.save();ctx.translate(ox,oy);ctx.scale(ex,ey);redessiner(polys);ctx.restore()};
- ctx.drawImage(fond,ox,oy,1536*ex,665*ey);
+ ctx.drawImage(fond,ox,oy,C.W*ex,C.H*ey);
  const liste=voitures.map((c,k)=>({c,k,p:pts[place(c,k)]}));
  liste.sort((a,b)=>a.p.y-b.p.y||a.k-b.k);
- liste.filter(v=>!v.p.haut&&!v.p.loop).forEach(v=>auto(v.c,v.k));
- decor(DEVANT.spirale);decor(DEVANT.boucle);decor(DEVANT.arche);
- liste.filter(v=>v.p.haut||v.p.loop).forEach(v=>auto(v.c,v.k))}
+ const dessus=v=>(v.p.haut||v.p.loop)&&!v.p.derriere;
+ liste.filter(v=>!dessus(v)).forEach(v=>auto(v.c,v.k));
+ C.devant.forEach(q=>decor([q]));
+ liste.filter(dessus).forEach(v=>auto(v.c,v.k))}
 /* applaudissements : fichier chargé d'avance, préparé au premier appui */
 let sonBrut=fetch('sons/applaudissements.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null),sonBravo=null,enCours=null;
 function preparerSon(){if(!ac||!sonBrut)return;const s=sonBrut;sonBrut=null;s.then(b=>b&&ac.decodeAudioData(b)).then(b=>{sonBravo=b||null}).catch(()=>{})}
@@ -192,7 +225,7 @@ function lancer(n){couperBravo();
  compteurs();montrer('');etat='depart';rebours=3;temps=0}
 function relacher(b){b.classList.remove('bas','pret');b.firstChild.style.width=0;b.lastChild.textContent=NOMS[[...$('bas').children].indexOf(b)].toUpperCase()}
 /* pages : accueil, nombre de joueurs, garage, victoire ; aucune pendant la course */
-const PAGES=['accueil','nombre','garage','fin'];
+const PAGES=['accueil','nombre','garage','circuit','fin'];
 function montrer(p){PAGES.forEach(x=>$(x).hidden=x!==p);if(p){etat=p;$('decompte').textContent=''}}
 function menu(){couperBravo();montrer('nombre')}
 function avancer(dt){
@@ -251,7 +284,7 @@ function majGarage(){const pris=prises(),a=actuelle(),v=$('vedette'),src='voitur
 function tourner(d){cible=Math.round(cible)+d;majGarage()}
 $('prec').onclick=()=>tourner(-1);$('suiv').onclick=()=>tourner(1);
 $('garage').querySelector('.retour').onclick=()=>{if(tour>0){tour--;preparer()}else menu()};
-$('choisir').onclick=()=>{choix[tour]=actuelle();if(++tour<joueurs)preparer();else{tour=0;lancer(joueurs)}};
+$('choisir').onclick=()=>{choix[tour]=actuelle();if(++tour<joueurs)preparer();else{montrer('circuit');choisirC(choixC)}};
 addEventListener('keydown',e=>{if(etat==='garage'&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))tourner(e.key==='ArrowLeft'?-1:1)});
 /* glisser du doigt n'importe où (l'axe change quand le jeu est tourné) ; toucher une vignette choisit la voiture */
 const axe=e=>innerHeight>innerWidth?e.clientY:e.clientX,rail=$('rail'),garage=$('garage'),pasV=()=>jeu.clientHeight*.235;
@@ -264,6 +297,15 @@ garage.onpointerup=garage.onpointercancel=e=>{if(!glisse||glisse.id!==e.pointerI
 const ecartV=(i,p)=>(((i-p+nbM/2)%nbM)+nbM)%nbM-nbM/2;
 function animerGarage(){pos+=(cible-pos)*.22;const p=pasV();
  cartes.forEach((c,i)=>{const d=ecartV(i,pos),a=Math.abs(d);c.style.transform=`translateX(${d*p}px) scale(${1.1-Math.min(1,a)*.17})`;c.style.zIndex=20-Math.round(a*2);c.style.visibility=a>nbM/2-.6?'hidden':''})}
+/* choix du circuit */
+const cartesC=[...document.querySelectorAll('.carteC')];
+function choisirC(c){choixC=c;charger(c);cartesC.forEach(b=>b.classList.toggle('choisi',b.dataset.c===c))}
+cartesC.forEach(b=>{if(b.dataset.c)b.onclick=()=>choisirC(b.dataset.c);
+ else{b.innerHTML='<svg viewBox="0 0 60 70"><path d="M15 32V22a15 15 0 0 1 30 0v10" fill="none" stroke="#17305c" stroke-width="13"/><path d="M15 32V22a15 15 0 0 1 30 0v10" fill="none" stroke="#dfe6f0" stroke-width="7"/><rect x="5" y="29" width="50" height="37" rx="8" fill="#ffc52e" stroke="#17305c" stroke-width="4"/><circle cx="30" cy="44" r="5.5" fill="#17305c"/><path d="M30 46v10" stroke="#17305c" stroke-width="5" stroke-linecap="round"/></svg><span class="contour">BIENTÔT</span>';
+  b.onclick=()=>{b.classList.remove('non');void b.offsetWidth;b.classList.add('non')}}});
+$('retourC').onclick=()=>{tour=joueurs-1;montrer('garage');preparer()};
+$('partir').onclick=()=>{tour=0;lancer(joueurs)};
+charger('stade');
 document.addEventListener('contextmenu',e=>e.preventDefault());
 cadrer();
 let avant=performance.now();
