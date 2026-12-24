@@ -274,6 +274,16 @@ function placerSon(){const p=PAGES.includes(etat),v=p?$(etat).querySelector('.ro
 $('son').onclick=e=>{e.stopPropagation();touche=true;musiqueOn=!musiqueOn;try{localStorage.setItem('musique',musiqueOn?'oui':'non')}catch(x){}boutonSon();musique()};
 addEventListener('pointerup',e=>{if(!touche&&!e.target.closest('#son')){touche=true;musique()}},true);
 document.addEventListener('visibilitychange',()=>musique());
+/* petit « tac » sur tous les boutons des menus */
+let bruitTac=null;
+function tac(A=ac){if(!A)return;try{
+ const t=A.currentTime+.003,o=A.createOscillator(),g=A.createGain(),b=A.createBufferSource(),f=A.createBiquadFilter(),h=A.createGain();
+ if(!bruitTac){bruitTac=new AudioBuffer({length:1200,sampleRate:44100,numberOfChannels:1});const d=bruitTac.getChannelData(0);for(let i=0;i<1200;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/160)}
+ o.type='triangle';o.frequency.setValueAtTime(1500,t);o.frequency.exponentialRampToValueAtTime(620,t+.03);
+ g.gain.setValueAtTime(.34,t);g.gain.exponentialRampToValueAtTime(.001,t+.055);o.connect(g);g.connect(A.destination);o.start(t);o.stop(t+.07);
+ b.buffer=bruitTac;f.type='bandpass';f.frequency.value=2600;f.Q.value=.8;h.gain.value=.45;b.connect(f);f.connect(h);h.connect(A.destination);b.start(t)}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest('button,#accueil');if(!b||b.disabled)return;
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(x){}tac()},true);
 function applaudir(){if(!ac||!sonBravo)return;couperBravo();enCours=ac.createBufferSource();enCours.buffer=sonBravo;enCours.connect(ac.destination);enCours.start()}
 function bravo(t){applaudir();const e=$('decompte');e.textContent='Bravo ! '+t;setTimeout(()=>{if(etat==='course')e.textContent=''},2000)}
 function compteurs(){voitures.forEach((c,k)=>{const t=humains===1?Math.floor(c.p/L):Math.min(TOURS,Math.floor(c.p/L));if(t!==c.tour){c.tour=t;c.el.textContent=t;placerSon();
@@ -363,7 +373,7 @@ const axe=e=>innerHeight>innerWidth?e.clientY:e.clientX,rail=$('rail'),garage=$(
 garage.onpointerdown=e=>{if(e.target.closest('button')||glisse)return;glisse={id:e.pointerId,x:axe(e),c:cible,bouge:0,v:cartes.indexOf(e.target.closest('.vig'))};try{garage.setPointerCapture(e.pointerId)}catch(x){}};
 garage.onpointermove=e=>{if(glisse&&glisse.id===e.pointerId){glisse.bouge=axe(e)-glisse.x;if(Math.abs(glisse.bouge)>10)cible=glisse.c-glisse.bouge/pasV()}};
 garage.onpointerup=garage.onpointercancel=e=>{if(!glisse||glisse.id!==e.pointerId)return;const g=glisse;glisse=null;
- if(Math.abs(g.bouge)<=10){cible=g.c;if(e.type==='pointerup'&&g.v>=0){const d=ecartV(g.v,cible);if(d)tourner(d)}return}
+ if(Math.abs(g.bouge)<=10){cible=g.c;if(e.type==='pointerup'&&g.v>=0){const d=ecartV(g.v,cible);if(d){tac();tourner(d)}}return}
  const pas=Math.round(cible-g.c);cible=g.c+(pas||(Math.abs(g.bouge)>30?-Math.sign(g.bouge):0));majGarage()};
 /* chemin le plus court dans la boucle des voitures */
 const ecartV=(i,p)=>(((i-p+nbM/2)%nbM)+nbM)%nbM-nbM/2;
