@@ -167,7 +167,6 @@ function dessiner(){
  liste.filter(v=>!v.p.haut&&!v.p.loop).forEach(v=>auto(v.c,v.k));
  decor(DEVANT.spirale);decor(DEVANT.boucle);decor(DEVANT.arche);
  liste.filter(v=>v.p.haut||v.p.loop).forEach(v=>auto(v.c,v.k))}
-function bip(f,f2,d,t){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=t;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(.12,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start();o.stop(n+d)}
 /* applaudissements : fichier chargé d'avance, préparé au premier appui */
 let sonBrut=fetch('sons/applaudissements.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null),sonBravo=null,enCours=null;
 function preparerSon(){if(!ac||!sonBrut)return;const s=sonBrut;sonBrut=null;s.then(b=>b&&ac.decodeAudioData(b)).then(b=>{sonBravo=b||null}).catch(()=>{})}
@@ -188,7 +187,7 @@ function lancer(n){couperBravo();
   const seul=n===1,zone=seul?jeu:b;c.pid=null;
   zone.onpointerdown=e=>{if(seul&&e.target.closest('#menu,.page'))return;e.preventDefault();try{zone.setPointerCapture(e.pointerId)}catch(x){}if(c.pid!=null&&!seul)return;c.pid=e.pointerId;c.appui=c.appui||performance.now();b.classList.add('bas')};
   const lache=e=>{if(c.pid!==e.pointerId)return;c.pid=null;const long=performance.now()-c.appui>=1000;c.appui=0;relacher(b);if(etat!=='course')return;
-   if(long){c.boost=2.5;bip(200,900,.6,'sawtooth')}else{c.vit=Math.min(1900,c.vit+420);bip(180+k*60,260+k*60,.06,'square')}};
+   if(long){c.boost=2.5}else{c.vit=Math.min(1900,c.vit+420)}};
   zone.onpointerup=lache;zone.onpointercancel=e=>{if(c.pid===e.pointerId){c.pid=null;c.appui=0;relacher(b)}}});
  compteurs();montrer('');etat='depart';rebours=3;temps=0}
 function relacher(b){b.classList.remove('bas','pret');b.firstChild.style.width=0;b.lastChild.textContent=NOMS[[...$('bas').children].indexOf(b)].toUpperCase()}
@@ -197,7 +196,7 @@ const PAGES=['accueil','nombre','garage','fin'];
 function montrer(p){PAGES.forEach(x=>$(x).hidden=x!==p);if(p){etat=p;$('decompte').textContent=''}}
 function menu(){couperBravo();montrer('nombre')}
 function avancer(dt){
- if(etat==='depart'){const a=Math.ceil(rebours);rebours-=dt;const b=Math.ceil(rebours);$('decompte').textContent=b>0?b:'GO !';if(a!==b)bip(b>0?440:880,b>0?440:880,.2,'triangle');if(rebours<=0){etat='course';setTimeout(()=>{if(etat==='course')$('decompte').textContent=''},700)}}
+ if(etat==='depart'){const a=Math.ceil(rebours);rebours-=dt;const b=Math.ceil(rebours);$('decompte').textContent=b>0?b:'GO !';if(rebours<=0){etat='course';setTimeout(()=>{if(etat==='course')$('decompte').textContent=''},700)}}
  for(const c of voitures){
   if(c.appui){const q=Math.min(1,(performance.now()-c.appui)/1000);c.btn.firstChild.style.width=q*100+'%';if(q>=1){c.btn.classList.add('pret');c.btn.lastChild.textContent='LÂCHE !'}}
   if(etat!=='course')continue;
@@ -212,7 +211,7 @@ function avancer(dt){
  if(g){etat='fin';$('decompte').textContent='';const m=MODELES[g.modele];$('titrefin').textContent=g.nom.toUpperCase()+' A GAGNÉ !';$('tempsfin').textContent=TOURS+' tours en '+Math.floor(temps/60)+' min '+String(Math.floor(temps%60)).padStart(2,'0')+' s';$('gagnante').src='voiture-'+m.nom+'.webp';
   montrer('fin');applaudir();
   /* petit délai : les doigts tapotent encore */
-  const e=$('fin');e.style.pointerEvents='none';setTimeout(()=>e.style.pointerEvents='',1500);bip(500,1000,.6,'triangle')}}
+  const e=$('fin');e.style.pointerEvents='none';setTimeout(()=>e.style.pointerEvents='',1500)}}
 /* plein écran : pas permis par toutes les applis */
 function avis(){const a=$('avis');a.textContent="Plein écran bloqué ici. Essaie d'ouvrir le jeu dans le navigateur.";a.hidden=false;setTimeout(()=>a.hidden=true,5000)}
 function pleinEcran(){const d=document,e=d.documentElement;
@@ -233,8 +232,8 @@ const casque=k=>`<svg viewBox="0 0 110 104"><path d="M55 6C24 6 7 28 7 56c0 14 2
 document.querySelectorAll('[data-casques]').forEach(d=>d.innerHTML=d.dataset.casques.split(',').map(k=>casque(+k)).join(''));
 document.querySelectorAll('.retour').forEach(b=>b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5l-7 7 7 7M4 12h16"/></svg>');
 function son1(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}preparerSon()}
-$('accueil').onclick=()=>{son1();bip(400,900,.2,'triangle');menu()};
-document.querySelectorAll('#cartes button').forEach(b=>b.onclick=()=>{son1();bip(500,900,.15,'triangle');ouvrirGarage(+b.dataset.n)});
+$('accueil').onclick=()=>{son1();menu()};
+document.querySelectorAll('#cartes button').forEach(b=>b.onclick=()=>{son1();ouvrirGarage(+b.dataset.n)});
 $('rejouer').onclick=()=>lancer(joueurs);$('autre').onclick=menu;
 $('nombre').querySelector('.retour').onclick=()=>montrer('accueil');
 /* garage : chaque joueur choisit sa voiture à son tour */
@@ -249,10 +248,10 @@ function majGarage(){const pris=prises(),a=actuelle(),v=$('vedette'),src='voitur
  cartes.forEach((c,i)=>{c.classList.toggle('pris',pris.includes(i));c.classList.toggle('choisie',i===a)});
  $('choisir').disabled=pris.includes(a);$('titreg').textContent=pris.includes(a)?'DÉJÀ PRISE !':'CHOISIS TA VOITURE !';
  if(v.getAttribute('src')!==src){v.src=src;v.classList.remove('pop');void v.offsetWidth;v.classList.add('pop')}}
-function tourner(d){cible=Math.round(cible)+d;bip(500,700,.07,'square');majGarage()}
+function tourner(d){cible=Math.round(cible)+d;majGarage()}
 $('prec').onclick=()=>tourner(-1);$('suiv').onclick=()=>tourner(1);
 $('garage').querySelector('.retour').onclick=()=>{if(tour>0){tour--;preparer()}else menu()};
-$('choisir').onclick=()=>{choix[tour]=actuelle();bip(500,1000,.25,'triangle');if(++tour<joueurs)preparer();else{tour=0;lancer(joueurs)}};
+$('choisir').onclick=()=>{choix[tour]=actuelle();if(++tour<joueurs)preparer();else{tour=0;lancer(joueurs)}};
 addEventListener('keydown',e=>{if(etat==='garage'&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))tourner(e.key==='ArrowLeft'?-1:1)});
 /* glisser du doigt n'importe où (l'axe change quand le jeu est tourné) ; toucher une vignette choisit la voiture */
 const axe=e=>innerHeight>innerWidth?e.clientY:e.clientX,rail=$('rail'),garage=$('garage'),pasV=()=>jeu.clientHeight*.235;
