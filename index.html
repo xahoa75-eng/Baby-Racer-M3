@@ -244,7 +244,7 @@ function couperBravo(){if(enCours){try{enCours.stop()}catch(e){}enCours=null}}
 /* vroum très court quand on tapote, un peu plus long et plus aigu pour le boost ; un seul à la fois par joueur */
 const moteurs=[];
 function vroum(k,boost,A=ac){if(!A)return;try{
- const t=A.currentTime+.005,d=boost?.55:.2,f=(boost?95:88)*(k?.84:1)*(.96+Math.random()*.08),v=boost?.3:.2;
+ const t=A.currentTime+.005,d=boost?.55:.2,f=(boost?95:88)*(k?.84:1)*(.96+Math.random()*.08),v=boost?.21:.14;
  if(moteurs[k]){const m=moteurs[k];m.g.gain.cancelScheduledValues(t);m.g.gain.setTargetAtTime(0,t,.012);m.o.forEach(o=>{try{o.stop(t+.08)}catch(e){}})}
  const g=A.createGain(),p=A.createBiquadFilter(),h=A.createBiquadFilter(),o=[];
  p.type='lowpass';p.Q.value=3;p.frequency.setValueAtTime(700,t);p.frequency.exponentialRampToValueAtTime(boost?3200:2000,t+d*.55);p.frequency.exponentialRampToValueAtTime(600,t+d);
