@@ -92,7 +92,7 @@ const fond=new Image();fond.src='circuit.jpg';
 let ex=1,ey=1,ox=0,oy=0;
 function redessiner(polys){ctx.save();ctx.beginPath();polys.forEach(q=>{q.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath()});ctx.clip();ctx.drawImage(fond,0,0,1536,665);ctx.restore()}
 /* voitures : images de profil 3/4, l'avant vers la gauche */
-const MODELES=['tigre','dino','pompier','bulle','monstre','fusee'].map(n=>{const m={nom:n,img:new Image(),mini:null};
+const MODELES=['tigre','dino','pompier','bulle','monstre','fusee','requin'].map(n=>{const m={nom:n,img:new Image(),mini:null};
  /* copie réduite : plus nette et plus rapide à dessiner en petit */
  m.img.onload=()=>{const c=document.createElement('canvas'),x=c.getContext('2d');c.width=300;c.height=Math.round(300*m.img.naturalHeight/m.img.naturalWidth);x.imageSmoothingQuality='high';x.drawImage(m.img,0,0,c.width,c.height);m.mini=c};
  m.img.src='voiture-'+n+'.webp';return m});
