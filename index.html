@@ -288,10 +288,10 @@ let claquement=null;
 function tac(A=ac){if(!A)return;try{
  if(!claquement){const n=441,r=44100;claquement=new AudioBuffer({length:n,sampleRate:r,numberOfChannels:1});const d=claquement.getChannelData(0);let av=0;
   for(let i=0;i<n;i++){const t=i/r,b=Math.random()*2-1,v=(b-av*.6)*.5*Math.exp(-t/.0007)+Math.sin(2*Math.PI*2300*t)*.55*Math.exp(-t/.0013);av=b;d[i]=v*Math.min(1,i/6)*Math.min(1,(n-i)/60)}}
- const s=A.createBufferSource(),g=A.createGain();s.buffer=claquement;g.gain.value=.6;s.connect(g);g.connect(A.destination);s.start()}catch(e){}}
+ const s=A.createBufferSource(),g=A.createGain();s.buffer=claquement;g.gain.value=.18;s.connect(g);g.connect(A.destination);s.start()}catch(e){}}
 document.addEventListener('click',e=>{const b=e.target.closest('button,#accueil');if(!b||b.disabled)return;
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(x){}tac()},true);
-function applaudir(){if(!ac||!sonBravo)return;couperBravo();enCours=ac.createBufferSource();enCours.buffer=sonBravo;enCours.connect(ac.destination);enCours.start()}
+function applaudir(){if(!ac||!sonBravo)return;couperBravo();enCours=ac.createBufferSource();enCours.buffer=sonBravo;const vb=ac.createGain();vb.gain.value=.2;enCours.connect(vb);vb.connect(ac.destination);enCours.start()}
 function bravo(t){applaudir();const e=$('decompte');e.textContent='Bravo ! '+t;setTimeout(()=>{if(etat==='course')e.textContent=''},2000)}
 function compteurs(){voitures.forEach((c,k)=>{const t=humains===1?Math.floor(c.p/L):Math.min(TOURS,Math.floor(c.p/L));if(t!==c.tour){c.tour=t;c.el.textContent=t;placerSon();
  if(humains===1&&t>0&&t%10===0)bravo(t)}})}
