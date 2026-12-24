@@ -258,11 +258,16 @@ try{musiqueOn=localStorage.getItem('musique')!=='non'}catch(e){}
 const hautParleur=on=>'<svg viewBox="0 0 64 56" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20h11L33 6v44L17 36H6Z" fill="'+(on?'#4fd04a" stroke="#13682a':'#f2453a" stroke="#7d1410')+'" stroke-width="5"/>'+(on?[['#13682a',9.5],['#4fd04a',4.5]].map(([c,w])=>`<path d="M42 19c5 5 5 13 0 18M50 11c10 10 10 24 0 34" stroke="${c}" stroke-width="${w}"/>`):[['#eef9ff',15],['#7d1410',10],['#f2453a',5]].map(([c,w])=>`<path d="M9 8 55 48" stroke="${c}" stroke-width="${w}"/>`)).join('')+'</svg>';
 /* le morceau qui va avec l'écran affiché */
 const voulu=()=>etat==='fin'?MUSIQUES.victoire||MUSIQUES.menu:PAGES.includes(etat)?MUSIQUES.menu:MUSIQUES[choixC]||MUSIQUES.course||null;
-function musique(){const m=musiqueOn&&touche&&!document.hidden?voulu():null;
- if(m!==morceau){if(morceau&&pistes[morceau])pistes[morceau].pause();if(m&&morceau!==m&&pistes[m]&&document.hidden===false&&dernier!==m)pistes[m].currentTime=0}
- morceau=m;if(!m)return;dernier=m;
- const a=pistes[m]=pistes[m]||Object.assign(new Audio(m),{loop:true,volume:VOLUME});if(a.paused)a.play().catch(()=>{morceau=null})}
-let dernier=null;
+/* lecture par Web Audio : le morceau est joué en entier, puis relancé */
+function musique(){const m=musiqueOn&&touche&&!document.hidden?voulu():null;if(m===morceau)return;
+ const v=pistes[morceau];morceau=m;
+ if(v&&v.src){const t=ac.currentTime,d=v.buf.duration;v.g.gain.setTargetAtTime(0,t,.05);v.src.stop(t+.3);v.pos=(v.pos+t-v.t0)%d;v.src=null}
+ if(m)jouerPiste(m)}
+function jouerPiste(m){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){return}
+ const p=pistes[m]=pistes[m]||{pos:0};
+ if(!p.buf){if(!p.charge)p.charge=fetch(m).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(b=>{p.buf=b;if(morceau===m)jouerPiste(m)}).catch(()=>{p.charge=null});return}
+ if(p.src)return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=p.buf;s.loop=true;
+ g.gain.setValueAtTime(0,ac.currentTime);g.gain.linearRampToValueAtTime(VOLUME,ac.currentTime+.08);s.connect(g);g.connect(ac.destination);p.t0=ac.currentTime;s.start(0,p.pos);p.src=s;p.g=g}
 function boutonSon(){const b=$('son');b.innerHTML=hautParleur(musiqueOn);b.setAttribute('aria-label',musiqueOn?'Couper la musique':'Remettre la musique');b.setAttribute('aria-pressed',musiqueOn)}
 /* toujours en haut à droite, à gauche du bouton ou du compteur déjà présent */
 function placerSon(){const p=PAGES.includes(etat),v=p?$(etat).querySelector('.rond'):document.querySelector('#haut .droite');$('son').style.right=v?jeu.clientWidth-v.offsetLeft+jeu.clientHeight*.02+'px':''}
